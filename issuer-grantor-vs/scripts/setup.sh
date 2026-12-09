@@ -34,7 +34,7 @@ REPO_ROOT="$(cd "$SERVICE_DIR/.." && pwd)"
 source "${REPO_ROOT}/common/common.sh"
 
 NETWORK="${NETWORK:-devnet}"
-VS_AGENT_IMAGE="${VS_AGENT_IMAGE:-veranalabs/vs-agent:v2.0.0-dev.97}"
+VS_AGENT_IMAGE="${VS_AGENT_IMAGE:-veranalabs/vs-agent:v2.0.0}"
 VS_AGENT_CONTAINER_NAME="${VS_AGENT_CONTAINER_NAME:-issuer-grantor-vs}"
 VS_AGENT_ADMIN_PORT="${VS_AGENT_ADMIN_PORT:-3010}"
 VS_AGENT_PUBLIC_PORT="${VS_AGENT_PUBLIC_PORT:-3011}"
@@ -54,7 +54,7 @@ SERVICE_DESCRIPTION="${SERVICE_DESCRIPTION:-Issuer grantor service for the Digit
 
 if ! command -v veranad &> /dev/null; then
   log "veranad not found — downloading..."
-  VERANAD_VERSION="${VERANAD_VERSION:-v0.10.5}"
+  VERANAD_VERSION="${VERANAD_VERSION:-v0.10.8}"
   PLATFORM="$(uname -s | tr '[:upper:]' '[:lower:]')"
   ARCH="$(uname -m)"
   case "$ARCH" in
