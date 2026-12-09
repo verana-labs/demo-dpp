@@ -5,7 +5,7 @@
 | Status | **In progress — started 2026-10-21. Decisions D1–D6 and D8 locked. Minimum coherent set scaffolded: `dpp-vs` + `issuer-grantor-vs` + `verifier-vs` (agent-only children). Governance PDF published as release `egf-v1` and digest pinned. First deployment not yet run.** |
 | Decision | **Option C**: create a *new* organization for DPP in this repo (`demo-dpp`), reusing `verana-demos/organization-vs` as the code template. Do **not** reuse the live "Verana Example Organization" Corporation or its "example" Ecosystem. |
 | Reference implementation | [`verana-labs/verana-demos`](https://github.com/verana-labs/verana-demos), `organization-vs/` + `.github/workflows/1_deploy-organization-vs.yml` (cloned locally at commit `e2b9983`) |
-| Target (first) | Verana **devnet**, Verifiable Trust **v4**, `vs-agent v2.0.0-dev.97`, `veranad v0.10.6` |
+| Target (first) | Verana **devnet**, Verifiable Trust **v4**, `vs-agent v2.0.0`, `veranad v0.10.8` |
 | Deliverable of this plan | One standalone vs-agent at a `*.dpp.demos.*` host, controller of its own **DPP Ecosystem** with a DPP credential schema |
 | DPP schema draft | **`passport/` in this repo** — Papapo Product Passport (see §6.2): full schema `passport/papapo-product-passport.schema.json` is the canonical first draft; `passport/papapo-product-passport.min.schema.json` is the issuance-testing variant |
 
@@ -146,7 +146,7 @@ Sync strategy for `common/`: copy once, pinned to verana-demos commit `e2b9983`;
 ### 5.2 `dpp-vs/config.env` (from `organization-vs/config.env`)
 - [ ] `USER_ACC="dpp-vs-devnet-admin"`, `AGENT_ACC="dpp-vs-devnet-agent"` (veranad key names — **names only, never mnemonics**).
 - [ ] `CORPORATION_ID="${CORPORATION_ID:-}"` — keep the override form, empty until first `bootstrap-corporation` run; afterwards commit the printed ID.
-- [ ] `VS_AGENT_CONTAINER_NAME="dpp-vs"`, keep image pin `veranalabs/vs-agent:v2.0.0-dev.97`.
+- [ ] `VS_AGENT_CONTAINER_NAME="dpp-vs"`, keep image pin `veranalabs/vs-agent:v2.0.0`.
 - [ ] Identity claims (D2 locked, §10): set only `ORG_NAME="Verana DPP Example Organization"`. Inherit all other `ORG_*` claims unchanged from `organization-vs/config.env` (`ORG_ORGANIZATION_KIND="PUBLIC"`, `ORG_COUNTRY_CODE="CH"`, `ORG_REGISTRY_ID="CH-CHE-123.456.789"`, `ORG_REGISTRY_URI="https://www.zefix.ch"`, `ORG_ADDRESS="Bahnhofstrasse 42, 8001 Zurich, Switzerland"`, `ORG_LOGO_URI="https://verana.io/logo.svg"` — the logo must stay publicly reachable and stable, as the agent hashes it into `logoDigestSri`). Apply the same `ORG_NAME` to `ECS_CLAIMS_ORG_NAME` in `deployment.yaml` and the fallback default in `scripts/setup.sh`.
 - [ ] Service claims (D3 locked, §10): `SERVICE_NAME="DPP Ecosystem (demo)"` (names the service, is the DIDComm label, **and** is what explorers/Graph Search show for the ecosystem), `SERVICE_TYPE="WEB_PORTAL"`, `SERVICE_DESCRIPTION="Multi-brand, multi-product Digital Product Passport ecosystem"`. Inherit `SERVICE_LOGO_URI="https://verana.io/logo.svg"`. Apply identically to `ECS_CLAIMS_SERVICE_*` in `deployment.yaml`.
 - [ ] `CUSTOM_SCHEMA_BASE_ID="dpp"`, `EGF_DOC_URL=<DPP governance framework PDF>` (digest auto-computed if `EGF_DOC_DIGEST` empty).

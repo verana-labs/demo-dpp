@@ -6,7 +6,7 @@
 # The public host is __VS_NAME__.demos.verana.network (no network label).
 # __NETWORK__ still selects the chain.
 chartSource: oci://registry-1.docker.io/veranalabs/vs-agent-chart
-chartVersion: v2.0.0-dev.97
+chartVersion: v2.0.0
 
 global:
   domain: __VS_NAME__.demos.verana.network
