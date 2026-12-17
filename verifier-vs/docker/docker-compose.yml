@@ -14,7 +14,7 @@
 
 services:
   vs-agent:
-    image: ${VS_AGENT_IMAGE:-veranalabs/vs-agent:v2.0.0}
+    image: ${VS_AGENT_IMAGE:-veranalabs/vs-agent:v2.1.0-dev.5}
     platform: linux/amd64
     ports:
       - "${VS_AGENT_ADMIN_PORT:-3012}:3000"
