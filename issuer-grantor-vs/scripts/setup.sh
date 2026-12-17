@@ -34,7 +34,7 @@ REPO_ROOT="$(cd "$SERVICE_DIR/.." && pwd)"
 source "${REPO_ROOT}/common/common.sh"
 
 NETWORK="${NETWORK:-devnet}"
-VS_AGENT_IMAGE="${VS_AGENT_IMAGE:-veranalabs/vs-agent:v2.0.0}"
+VS_AGENT_IMAGE="${VS_AGENT_IMAGE:-veranalabs/vs-agent:v2.1.0-dev.5}"
 VS_AGENT_CONTAINER_NAME="${VS_AGENT_CONTAINER_NAME:-issuer-grantor-vs}"
 VS_AGENT_ADMIN_PORT="${VS_AGENT_ADMIN_PORT:-3010}"
 VS_AGENT_PUBLIC_PORT="${VS_AGENT_PUBLIC_PORT:-3011}"
