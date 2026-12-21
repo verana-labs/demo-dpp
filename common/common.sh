@@ -113,7 +113,9 @@ readonly VSOA_HOLDER="/verana.pp.v1.MsgTriggerResolver"
 #
 # MsgCreateOrUpdateParticipantSession is deliberately absent: the chain refuses
 # it in a blanket grant, and delegates it per participant through the VSOA.
-readonly OA_MSGS_ECOSYSTEM='["/verana.ec.v1.MsgCreateEcosystem","/verana.ec.v1.MsgUpdateEcosystem","/verana.ec.v1.MsgArchiveEcosystem","/verana.cs.v1.MsgCreateCredentialSchema","/verana.pp.v1.MsgCreateRootParticipant","/verana.pp.v1.MsgStartParticipantOP","/verana.pp.v1.MsgSetParticipantOPToValidated","/verana.pp.v1.MsgRenewParticipantOP","/verana.pp.v1.MsgCancelParticipantOPLastRequest","/verana.pp.v1.MsgSelfCreateParticipant","/verana.pp.v1.MsgRevokeParticipant","/verana.pp.v1.MsgTriggerResolver"]'
+# MsgUpdateCorporation is required: the Corporation is created on a placeholder
+# DID, and the operator replaces it with the agent DID once that DID exists.
+readonly OA_MSGS_ECOSYSTEM='["/verana.co.v1.MsgUpdateCorporation","/verana.ec.v1.MsgCreateEcosystem","/verana.ec.v1.MsgUpdateEcosystem","/verana.ec.v1.MsgArchiveEcosystem","/verana.cs.v1.MsgCreateCredentialSchema","/verana.pp.v1.MsgCreateRootParticipant","/verana.pp.v1.MsgStartParticipantOP","/verana.pp.v1.MsgSetParticipantOPToValidated","/verana.pp.v1.MsgRenewParticipantOP","/verana.pp.v1.MsgCancelParticipantOPLastRequest","/verana.pp.v1.MsgSelfCreateParticipant","/verana.pp.v1.MsgRevokeParticipant","/verana.pp.v1.MsgTriggerResolver"]'
 
 # Used only by the local <service>/scripts/setup.sh path, which still gives each demo service
 # its own Corporation. The GitHub workflows no longer do that: a service joins organization-vs's
@@ -562,6 +564,78 @@ ensure_operator_authorization() {
   }
   sleep 6
   ok "Operator authorization widened"
+}
+
+# Point a Corporation at the agent's real DID.
+#
+# Creation has to use a placeholder: a did:webvh identifier appears only after
+# the agent boots and computes its self-certifying id. The operator account
+# signs MsgUpdateCorporation directly. A group proposal cannot do this — the
+# chain checks an operator authorization for the account named in the message,
+# and the proposal names the corporation account, which holds no grant.
+# Usage: update_corporation_did <corporation_id> <did>
+update_corporation_did() {
+  require_user_acc_addr || return 1
+  local corporation_id=$1
+  local did=$2
+  if [ -z "$did" ] || [ "$did" = "null" ]; then
+    err "No DID to assign to corporation $corporation_id"
+    return 1
+  fi
+
+  resolve_corporation "$corporation_id" || return 1
+
+  local current
+  current=$(veranad query co get-corporation "$corporation_id" --node "$NODE_RPC" --output json 2>/dev/null \
+    | jq -r '.corporation.did // .did // empty')
+  if [ "$current" = "$did" ]; then
+    ok "Corporation $corporation_id already uses $did"
+    return 0
+  fi
+
+  # A Corporation created before this message type was in the grant still holds
+  # the narrow list. Widen it before signing, or the rotation is rejected.
+  ensure_operator_authorization "$CORPORATION" "$USER_ACC_ADDR" "$OA_MSGS_ECOSYSTEM" || return 1
+
+  log "Rotating corporation $corporation_id DID from ${current:-<empty>} to $did..."
+  local raw_output
+  raw_output=$(veranad tx co update-corporation \
+    --corporation "$CORPORATION" --did "$did" \
+    --from "$USER_ACC" --chain-id "$CHAIN_ID" --keyring-backend test \
+    --fees "$FEES" --gas auto --gas-adjustment 1.5 --node "$NODE_RPC" \
+    --output json -y 2>&1) || true
+  echo "$raw_output" >&2
+  local tx_hash
+  tx_hash=$(echo "$raw_output" | extract_tx_json | jq -r '.txhash // empty')
+  if [ -z "$tx_hash" ]; then
+    err "Failed to rotate corporation DID. Raw output: $raw_output"
+    return 1
+  fi
+  ok "TX submitted: $tx_hash"
+  sleep 6
+
+  # Broadcast mode is sync, so the submission response only covers CheckTx.
+  # The authorization check runs in DeliverTx; read the committed result.
+  local tx_json delivered
+  tx_json=$(veranad query tx "$tx_hash" --node "$NODE_RPC" --output json 2>/dev/null || echo "")
+  delivered=$(echo "$tx_json" | jq -r '.code // empty' 2>/dev/null || echo "")
+  if [ "$delivered" != "0" ]; then
+    sleep 6
+    tx_json=$(veranad query tx "$tx_hash" --node "$NODE_RPC" --output json 2>/dev/null || echo "")
+    delivered=$(echo "$tx_json" | jq -r '.code // empty' 2>/dev/null || echo "")
+  fi
+  if [ "$delivered" != "0" ]; then
+    err "Corporation DID rotation failed (tx $tx_hash): $(echo "$tx_json" | jq -r '.raw_log // empty')"
+    return 1
+  fi
+
+  current=$(veranad query co get-corporation "$corporation_id" --node "$NODE_RPC" --output json 2>/dev/null \
+    | jq -r '.corporation.did // .did // empty')
+  if [ "$current" != "$did" ]; then
+    err "Corporation $corporation_id DID is '${current:-<empty>}' after the rotation"
+    return 1
+  fi
+  ok "Corporation $corporation_id DID is $did"
 }
 
 # ---------------------------------------------------------------------------
