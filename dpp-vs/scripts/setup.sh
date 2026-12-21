@@ -261,6 +261,10 @@ if [ -z "$AGENT_DID" ] || [ "$AGENT_DID" = "null" ]; then
 fi
 ok "Agent DID: $AGENT_DID"
 
+# The Corporation was created on a placeholder DID. Point it at the agent now,
+# before any participant is created for this DID.
+update_corporation_did "$CORPORATION_ID" "$AGENT_DID"
+
 # =============================================================================
 # STEP 4a: Assign the agent its ECS Participant entries
 # =============================================================================

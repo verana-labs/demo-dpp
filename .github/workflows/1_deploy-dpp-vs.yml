@@ -185,6 +185,8 @@ jobs:
             if [ -n "${CORPORATION_ID:-}" ]; then
               warn "The chain holds no Corporation $CORPORATION_ID — creating a new one"
             fi
+            # A did:webvh identifier does not exist until the agent boots.
+            # ecs-onboarding replaces this placeholder with the agent DID.
             create_corporation "did:example:dpp-vs-${CHAIN_ID}" "$EGF_DOC_URL"
             echo "::notice::Corporation created: CORPORATION_ID=$CORPORATION_ID"
           fi
@@ -316,8 +318,16 @@ jobs:
           resolve_corporation "$CORPORATION_ID"
 
           AGENT_DID=$(curl -sf "http://localhost:3000/v2/agent/info" | jq -r '.did')
+          if [ -z "$AGENT_DID" ] || [ "$AGENT_DID" = "null" ]; then
+            echo "::error::Could not read the agent DID from the admin API"
+            exit 1
+          fi
           echo "AGENT_DID=${AGENT_DID}" >> "$GITHUB_ENV"
           ok "Agent DID: $AGENT_DID"
+
+          # Replace the placeholder DID now, before any participant is created
+          # for this agent. A later run with the same DID leaves it unchanged.
+          update_corporation_did "$CORPORATION_ID" "$AGENT_DID"
 
           # --- Assign the ECS Participant entries ------------------------------
           # The agent holds no OperatorAuthorization, so the Corporation
@@ -377,7 +387,16 @@ jobs:
           resolve_corporation "$CORPORATION_ID"
 
           AGENT_DID="${AGENT_DID:-$(curl -sf "http://localhost:3000/v2/agent/info" | jq -r '.did')}"
+          if [ -z "$AGENT_DID" ] || [ "$AGENT_DID" = "null" ]; then
+            echo "::error::Could not read the agent DID from the admin API"
+            exit 1
+          fi
+          echo "AGENT_DID=${AGENT_DID}" >> "$GITHUB_ENV"
           log "Agent DID: $AGENT_DID"
+
+          # ecs-onboarding already does this on an "all" run. A standalone run of
+          # this step still has to leave the Corporation on the agent DID.
+          update_corporation_did "$CORPORATION_ID" "$AGENT_DID"
 
           if ECOSYSTEM_ID=$(find_ecosystem_for_did "$CORPORATION_ID" "$AGENT_DID"); then
             ok "Ecosystem already exists: id=$ECOSYSTEM_ID — skipping"
@@ -437,3 +456,4 @@ jobs:
           echo "- **Network:** ${NETWORK:-unknown}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Service:** ${VS_NAME:-unknown}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Corporation ID:** ${CORPORATION_ID:-unset}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Agent DID:** ${AGENT_DID:-unset}" >> "$GITHUB_STEP_SUMMARY"
