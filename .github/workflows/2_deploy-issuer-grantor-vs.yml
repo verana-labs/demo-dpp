@@ -221,6 +221,14 @@ jobs:
 
           ECS_SERVICE_SCHEMA_ID=$(find_ecs_schema_id "$ECS_ECOSYSTEM_DID" "ServiceCredential")
 
+          # A previous run can validate the holder without leaving a vt-flow on this
+          # dpp-vs process. The chain entry is the record of that decision.
+          HOLDER_ID=$(find_participant_with_vs_operator "$ECS_SERVICE_SCHEMA_ID" "$PP_ROLE_HOLDER" "$CHILD_DID" | cut -f1)
+          if [ -n "$HOLDER_ID" ] && [ "$(participant_op_state "$HOLDER_ID")" = "VALIDATED" ]; then
+            ok "Service HOLDER $HOLDER_ID is already validated — skipping"
+            exit 0
+          fi
+
           for _ in $(seq 1 12); do
             if curl -sf "http://localhost:3000/v2/vt/flows?role=validator&schemaId=${ECS_SERVICE_SCHEMA_ID}" \
                  | jq -e --arg did "$CHILD_DID" 'any(.items[]; .peerDid == $did)' > /dev/null 2>&1; then
